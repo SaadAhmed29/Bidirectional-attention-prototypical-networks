@@ -11,5 +11,3 @@ venv/
 *.pt
 *.npy
 *.npz
-!results/**/*.npy
-!results/**/*.npz

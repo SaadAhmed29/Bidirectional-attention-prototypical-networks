@@ -286,8 +286,9 @@ def validate_split_data(split: str, data: SplitData, per_class: int = IMAGES_PER
 def make_synthetic_splits(per_class: int = 30, image_size: int = 84, seed: int = 0) -> dict[str, SplitData]:
     """Random class-structured images with the real split's class counts (for smoke tests).
 
-    Each class has its own mean colour and a coarse spatial pattern plus pixel noise, so the
-    task is learnable but no real data is involved.
+    Each class has its own mean colour and coarse spatial pattern; every image adds its own
+    coarse pattern and pixel noise, so the task is learnable but far from trivial. No real
+    data is involved.
     """
     rng = np.random.default_rng(seed)
     out = {}
@@ -295,11 +296,14 @@ def make_synthetic_splits(per_class: int = 30, image_size: int = 84, seed: int =
         n_cls = EXPECTED_NUM_CLASSES[split]
         images = np.empty((n_cls * per_class, image_size, image_size, 3), dtype=np.uint8)
         for c in range(n_cls):
-            base = rng.uniform(40, 215, size=3)
-            pattern = rng.normal(0, 30, size=(4, 4, 3)).repeat(image_size // 4 + 1, 0).repeat(image_size // 4 + 1, 1)
+            base = rng.uniform(110, 145, size=3)
+            pattern = rng.normal(0, 8, size=(4, 4, 3)).repeat(image_size // 4 + 1, 0).repeat(image_size // 4 + 1, 1)
             pattern = pattern[:image_size, :image_size]
-            noise = rng.normal(0, 90, size=(per_class, image_size, image_size, 3))
-            images[c * per_class:(c + 1) * per_class] = np.clip(base + pattern + noise, 0, 255).astype(np.uint8)
+            rep = image_size // 4 + 1
+            coarse = rng.normal(0, 10, size=(per_class, 4, 4, 3)).repeat(rep, 1).repeat(rep, 2)
+            coarse = coarse[:, :image_size, :image_size]
+            noise = rng.normal(0, 40, size=(per_class, image_size, image_size, 3))
+            images[c * per_class:(c + 1) * per_class] = np.clip(base + pattern + coarse + noise, 0, 255).astype(np.uint8)
         labels = np.repeat(np.arange(n_cls), per_class).astype(np.int64)
         out[split] = SplitData(images=images, labels=labels, class_names=[f"{split}_{c:02d}" for c in range(n_cls)])
     return out
