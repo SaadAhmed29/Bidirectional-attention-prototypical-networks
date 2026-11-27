@@ -120,7 +120,8 @@ def plot_support_weights(records: list[dict], path: str | None = None):
                     color="white" if v > 0.55 else TEXT_PRIMARY)
         ax.set_title(f"episode {r['episode']}", fontsize=9, color=TEXT_PRIMARY)
         ax.set_xlabel("support sample", fontsize=8, color=TEXT_SECONDARY)
-        ax.set_ylabel("class", fontsize=8, color=TEXT_SECONDARY)
+        if ax is axes[0][0]:
+            ax.set_ylabel("class", fontsize=8, color=TEXT_SECONDARY)
         ax.set_xticks(range(w.shape[1]))
         ax.set_yticks(range(w.shape[0]))
         ax.tick_params(labelsize=7, colors=TEXT_SECONDARY)
@@ -144,7 +145,8 @@ def plot_query_attention(records: list[dict], path: str | None = None):
         acc = float((r["preds"] == r["targets"]).mean())
         ax.set_title(f"episode {r['episode']} (acc {100 * acc:.0f}%)", fontsize=9, color=TEXT_PRIMARY)
         ax.set_xlabel("prototype (class)", fontsize=8, color=TEXT_SECONDARY)
-        ax.set_ylabel("query", fontsize=8, color=TEXT_SECONDARY)
+        if ax is axes[0][0]:
+            ax.set_ylabel("query", fontsize=8, color=TEXT_SECONDARY)
         ax.set_xticks(range(a.shape[1]))
         ax.tick_params(labelsize=7, colors=TEXT_SECONDARY)
     fig.colorbar(im, ax=axes[0].tolist(), shrink=0.8, label="attention weight")
