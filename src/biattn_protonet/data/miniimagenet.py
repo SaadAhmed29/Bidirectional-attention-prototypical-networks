@@ -298,7 +298,7 @@ def make_synthetic_splits(per_class: int = 30, image_size: int = 84, seed: int =
             base = rng.uniform(40, 215, size=3)
             pattern = rng.normal(0, 30, size=(4, 4, 3)).repeat(image_size // 4 + 1, 0).repeat(image_size // 4 + 1, 1)
             pattern = pattern[:image_size, :image_size]
-            noise = rng.normal(0, 25, size=(per_class, image_size, image_size, 3))
+            noise = rng.normal(0, 90, size=(per_class, image_size, image_size, 3))
             images[c * per_class:(c + 1) * per_class] = np.clip(base + pattern + noise, 0, 255).astype(np.uint8)
         labels = np.repeat(np.arange(n_cls), per_class).astype(np.int64)
         out[split] = SplitData(images=images, labels=labels, class_names=[f"{split}_{c:02d}" for c in range(n_cls)])
