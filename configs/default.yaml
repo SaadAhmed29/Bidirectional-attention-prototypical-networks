@@ -1,0 +1,73 @@
+# Single configuration driving data preparation, training, evaluation and the ablation.
+# Any key can be overridden from the command line: --set train.max_episodes=100
+
+seed: 0
+
+paths:
+  data_root: data/miniImageNet   # raw images and the Ravi & Larochelle split CSVs
+  cache_dir: data/cache          # preprocessed uint8 arrays (about 1.3 GB)
+  results_dir: results           # result JSON files and per-episode accuracies
+  checkpoint_dir: checkpoints    # model checkpoints
+
+data:
+  image_size: 84
+  normalize: true          # standardise with per-channel mean/std of the training split
+  synthetic: false         # use random synthetic data instead of miniImageNet (smoke tests)
+  synthetic_per_class: 30  # images per class when synthetic is true
+
+model:
+  hidden_channels: 64      # Conv4 filters per block (paper: 64)
+  support_attn: false      # support-side attention for prototype formation
+  query_attn: false        # query-side cross-attention over prototypes
+  support_hidden: 64       # hidden size of the support scorer MLP
+  support_tau: 1.0         # softmax temperature of the support scorer
+  query_dim: 64            # projection dimension d of the query/key maps
+  query_heads: 1           # number of attention heads (d must be divisible by it)
+
+train:
+  shot: 1                  # support examples per class (train shot = test shot)
+  way:                     # training way per shot (paper Sec. 3.2)
+    1: 30
+    5: 20
+  n_query: 15              # query examples per class in training episodes
+  lr: 1.0e-3               # Adam initial learning rate
+  lr_step: 2000            # halve the learning rate every lr_step episodes
+  lr_gamma: 0.5
+  weight_decay: 0.0        # no regularisation other than batch norm
+  max_episodes: 30000      # hard cap; early stopping normally ends training first
+  val_every: 500           # validate every N episodes
+  val_episodes: 600        # fixed validation episodes (5-way, same shot, 15 queries)
+  val_episode_seed: 4321
+  patience: 10             # validations without improvement before stopping
+  early_stop_metric: loss  # loss (as in the paper) or acc
+  log_every: 100
+  deterministic: false     # force deterministic cuDNN kernels (slower)
+
+eval:
+  n_way: 5
+  n_query: 15
+  n_episodes: 600
+  episode_seed: 1234       # seed of the fixed test-episode list shared by all models
+
+experiment:
+  shots: [1, 5]
+  configs: [baseline, support_attn, query_attn, both]
+  seeds: [0]
+
+# Overrides applied by --smoke: tiny episodes and few steps so the whole
+# pipeline runs on CPU in a minute or two.
+smoke:
+  data:
+    synthetic: true
+    synthetic_per_class: 25
+  train:
+    way: {1: 5, 5: 5}
+    n_query: 2
+    max_episodes: 20
+    val_every: 10
+    val_episodes: 4
+    patience: 2
+    log_every: 5
+  eval:
+    n_query: 3
+    n_episodes: 10
