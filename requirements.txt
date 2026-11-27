@@ -1,0 +1,12 @@
+torch>=2.0
+numpy>=1.24
+pyyaml>=6.0
+pillow>=9.0
+matplotlib>=3.7
+scikit-learn>=1.2
+tqdm>=4.65
+# development / notebook build
+pytest>=7.0
+nbformat>=5.9
+nbclient>=0.8
+ipykernel>=6.0
