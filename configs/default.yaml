@@ -57,6 +57,9 @@ experiment:
 # Overrides applied by --smoke: tiny episodes and few steps so the whole
 # pipeline runs on CPU in a minute or two.
 smoke:
+  paths:
+    results_dir: runs/smoke/results
+    checkpoint_dir: runs/smoke/checkpoints
   data:
     synthetic: true
     synthetic_per_class: 25
