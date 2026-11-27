@@ -434,6 +434,8 @@ def build(config_overrides: dict | None = None) -> nbformat.NotebookNode:
         new_markdown_cell("## 11. Saved files"),
         new_code_cell(SAVE_CELL),
     ]
+    for i, cell in enumerate(cells):
+        cell["id"] = f"cell-{i:02d}"  # stable ids keep rebuilds byte-identical
     nb = new_notebook(cells=cells, metadata={
         "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
         "language_info": {"name": "python"},
