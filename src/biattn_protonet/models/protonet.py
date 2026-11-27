@@ -2,12 +2,18 @@
 
 Baseline (paper Eq. 1-2): prototype c_k = mean of the embedded support points of class k
 (1/|S_k|, not the 1/N_C typo of Algorithm 1); logits = -||f(x) - c_k||^2.
+
+The attention modules are switched on by flags, so every configuration of the study is the
+same class and the same code path. The encoder is always initialised from ``init_seed``
+before any attention module is created, so all configurations of one seed start from an
+identical backbone.
 """
 
 import torch
 from torch import nn
 
 from .backbone import Conv4
+from .support_attention import SupportAttention
 
 
 def squared_euclidean(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
@@ -18,16 +24,22 @@ def squared_euclidean(x: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
 class ProtoNet(nn.Module):
     """Conv4 encoder + prototype classifier."""
 
-    def __init__(self, hidden_channels: int = 64, image_size: int = 84, init_seed: int = 0) -> None:
+    def __init__(self, hidden_channels: int = 64, image_size: int = 84, init_seed: int = 0,
+                 support_attn: bool = False, support_hidden: int = 64, support_tau: float = 1.0) -> None:
         super().__init__()
         with torch.random.fork_rng(devices=[]):
             torch.manual_seed(init_seed)
             self.encoder = Conv4(3, hidden_channels)
         self.emb_dim = self.encoder.output_dim(image_size)
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(init_seed + 1)
+            self.support_attn = SupportAttention(self.emb_dim, support_hidden, support_tau) if support_attn else None
 
     def prototypes(self, support_emb: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor | None]:
-        """``[N, K, D]`` support embeddings -> ``[N, D]`` prototypes (plain class means)."""
-        return support_emb.mean(dim=1), None
+        """``[N, K, D]`` support embeddings -> ``[N, D]`` prototypes (and support weights)."""
+        if self.support_attn is None:
+            return support_emb.mean(dim=1), None
+        return self.support_attn(support_emb)
 
     def logits_from_embeddings(self, support_emb: torch.Tensor, query_emb: torch.Tensor) -> tuple[torch.Tensor, dict]:
         """Logits ``[Q, N]`` = negative squared distance of each query to each prototype."""
